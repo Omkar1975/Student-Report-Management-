@@ -1,0 +1,283 @@
+#include <stdio.h>
+#include <string.h>
+
+#define MAX 100
+
+struct Student {
+    int rollNo;
+    char name[50];
+    int marks;
+};
+
+struct Student students[MAX];
+int count = 0;
+
+// ---------- Array Operations ----------
+void insertStudent(int rollNo, char name[], int marks) {
+    if (count < MAX) {
+        students[count].rollNo = rollNo;
+        strcpy(students[count].name, name);
+        students[count].marks = marks;
+        count++;
+        printf("Student inserted successfully!\n");
+    } else {
+        printf("Database full! Cannot insert.\n");
+    }
+}
+
+void deleteStudent(int rollNo) {
+    int i, j;
+    for (i = 0; i < count; i++) {
+        if (students[i].rollNo == rollNo) {
+            for (j = i; j < count - 1; j++) {
+                students[j] = students[j + 1];
+            }
+            count--;
+            printf("Student deleted successfully!\n");
+            return;
+        }
+    }
+    printf("Student not found!\n");
+}
+
+void updateStudent(int rollNo, char newName[], int newMarks) {
+    for (int i = 0; i < count; i++) {
+        if (students[i].rollNo == rollNo) {
+            strcpy(students[i].name, newName);
+            students[i].marks = newMarks;
+            printf("Student updated successfully!\n");
+            return;
+        }
+    }
+    printf("Student not found!\n");
+}
+
+void displayStudents() {
+    printf("\n--- Student Records ---\n");
+    for (int i = 0; i < count; i++) {
+        printf("Roll: %d, Name: %s, Marks: %d\n",
+               students[i].rollNo, students[i].name, students[i].marks);
+    }
+    printf("-----------------------\n");
+}
+
+// ---------- Searching ----------
+int linearSearch(int rollNo) {
+    for (int i = 0; i < count; i++) {
+        if (students[i].rollNo == rollNo) return i;
+    }
+    return -1;
+}
+
+int binarySearch(int rollNo) {
+    int low = 0, high = count - 1;
+    while (low <= high) {
+        int mid = (low + high) / 2;
+        if (students[mid].rollNo == rollNo) return mid;
+        else if (students[mid].rollNo < rollNo) low = mid + 1;
+        else high = mid - 1;
+    }
+    return -1;
+}
+
+int interpolationSearch(int rollNo) {
+    int low = 0, high = count - 1;
+    while (low <= high && rollNo >= students[low].rollNo && rollNo <= students[high].rollNo) {
+        if (low == high) {
+            if (students[low].rollNo == rollNo) return low;
+            return -1;
+        }
+        int pos = low + ((double)(high - low) / (students[high].rollNo - students[low].rollNo)) * (rollNo - students[low].rollNo);
+        if (students[pos].rollNo == rollNo) return pos;
+        if (students[pos].rollNo < rollNo) low = pos + 1;
+        else high = pos - 1;
+    }
+    return -1;
+}
+
+// ---------- Sorting ----------
+void bubbleSortByMarks() {
+    for (int i = 0; i < count - 1; i++) {
+        for (int j = 0; j < count - i - 1; j++) {
+            if (students[j].marks > students[j + 1].marks) {
+                struct Student temp = students[j];
+                students[j] = students[j + 1];
+                students[j + 1] = temp;
+            }
+        }
+    }
+}
+
+void selectionSortByRoll() {
+    for (int i = 0; i < count - 1; i++) {
+        int minIdx = i;
+        for (int j = i + 1; j < count; j++) {
+            if (students[j].rollNo < students[minIdx].rollNo) minIdx = j;
+        }
+        struct Student temp = students[i];
+        students[i] = students[minIdx];
+        students[minIdx] = temp;
+    }
+}
+
+void insertionSortByMarks() {
+    for (int i = 1; i < count; i++) {
+        struct Student key = students[i];
+        int j = i - 1;
+        while (j >= 0 && students[j].marks > key.marks) {
+            students[j + 1] = students[j];
+            j--;
+        }
+        students[j + 1] = key;
+    }
+}
+
+int partition(int low, int high) {
+    int pivot = students[high].marks;
+    int i = low - 1;
+    for (int j = low; j < high; j++) {
+        if (students[j].marks < pivot) {
+            i++;
+            struct Student temp = students[i];
+            students[i] = students[j];
+            students[j] = temp;
+        }
+    }
+    struct Student temp = students[i + 1];
+    students[i + 1] = students[high];
+    students[high] = temp;
+    return i + 1;
+}
+
+void quickSort(int low, int high) {
+    if (low < high) {
+        int pi = partition(low, high);
+        quickSort(low, pi - 1);
+        quickSort(pi + 1, high);
+    }
+}
+
+void merge(int l, int m, int r) {
+    int n1 = m - l + 1, n2 = r - m;
+    struct Student L[n1], R[n2];
+    for (int i = 0; i < n1; i++) L[i] = students[l + i];
+    for (int j = 0; j < n2; j++) R[j] = students[m + 1 + j];
+
+    int i = 0, j = 0, k = l;
+    while (i < n1 && j < n2) {
+        if (L[i].marks <= R[j].marks) students[k++] = L[i++];
+        else students[k++] = R[j++];
+    }
+    while (i < n1) students[k++] = L[i++];
+    while (j < n2) students[k++] = R[j++];
+}
+
+void mergeSort(int l, int r) {
+    if (l < r) {
+        int m = l + (r - l) / 2;
+        mergeSort(l, m);
+        mergeSort(m + 1, r);
+        merge(l, m, r);
+    }
+}
+
+// ---------- Filtering ----------
+void filterByMarks(int threshold) {
+    printf("\nStudents with marks >= %d:\n", threshold);
+    for (int i = 0; i < count; i++) {
+        if (students[i].marks >= threshold) {
+            printf("Roll: %d, Name: %s, Marks: %d\n",
+                   students[i].rollNo, students[i].name, students[i].marks);
+        }
+    }
+}
+
+// ---------- Main Menu ----------
+int main() {
+    int choice, rollNo, marks, threshold, idx;
+    char name[50];
+
+    while (1) {
+        printf("\n--- Student Record Manager ---\n");
+        printf("1. Insert Student\n2. Delete Student\n3. Update Student\n4. Display Students\n");
+        printf("5. Linear Search\n6. Binary Search\n7. Interpolation Search\n");
+        printf("8. Bubble Sort by Marks\n9. Selection Sort by Roll\n10. Insertion Sort by Marks\n");
+        printf("11. Quick Sort by Marks\n12. Merge Sort by Marks\n13. Filter by Marks\n14. Exit\n");
+        printf("Enter choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+        case 1:
+            printf("Enter Roll No, Name, Marks: ");
+            scanf("%d %s %d", &rollNo, name, &marks);
+            insertStudent(rollNo, name, marks);
+            break;
+        case 2:
+            printf("Enter Roll No to delete: ");
+            scanf("%d", &rollNo);
+            deleteStudent(rollNo);
+            break;
+        case 3:
+            printf("Enter Roll No to update: ");
+            scanf("%d", &rollNo);
+            printf("Enter New Name and New Marks: ");
+            scanf("%s %d", name, &marks);
+            updateStudent(rollNo, name, marks);
+            break;
+        case 4:
+            displayStudents();
+            break;
+        case 5:
+            printf("Enter Roll No to search (Linear): ");
+            scanf("%d", &rollNo);
+            idx = linearSearch(rollNo);
+            if (idx != -1) printf("Found: %s with %d marks\n", students[idx].name, students[idx].marks);
+            else printf("Not found!\n");
+            break;
+        case 6:
+            printf("Enter Roll No to search (Binary): ");
+            scanf("%d", &rollNo);
+            idx = binarySearch(rollNo);
+            if (idx != -1) printf("Found: %s with %d marks\n", students[idx].name, students[idx].marks);
+            else printf("Not found!\n");
+            break;
+        case 7:
+            printf("Enter Roll No to search (Interpolation): ");
+            scanf("%d", &rollNo);
+            idx = interpolationSearch(rollNo);
+            if (idx != -1) printf("Found: %s with %d marks\n", students[idx].name, students[idx].marks);
+            else printf("Not found!\n");
+            break;
+        case 8:
+            bubbleSortByMarks();
+            printf("Sorted by Marks (Bubble).\n");
+            break;
+        case 9:
+            selectionSortByRoll();
+            printf("Sorted by Roll No (Selection).\n");
+            break;
+        case 10:
+            insertionSortByMarks();
+            printf("Sorted by Marks (Insertion).\n");
+            break;
+        case 11:
+            quickSort(0, count - 1);
+            printf("Sorted by Marks (Quick).\n");
+            break;
+        case 12:
+            mergeSort(0, count - 1);
+            printf("Sorted by Marks (Merge).\n");
+            break;
+        case 13:
+            printf("Enter threshold: ");
+            scanf("%d", &threshold);
+            filterByMarks(threshold);
+            break;
+        case 14:
+            printf("Exiting...\n");
+            return 0;
+        default:
+            printf("Invalid choice!\n");
+        }
+    }
+}
